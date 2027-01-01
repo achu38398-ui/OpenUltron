@@ -1,0 +1,29 @@
+name: Build Universal APK
+on: [workflow_dispatch]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi
+      - name: Build APK
+        run: |
+          cd frontend && npm install && npm run build:tauri
+          cd ../android
+          ../frontend/node_modules/.bin/tauri android init
+          ../frontend/node_modules/.bin/tauri android build --apk --debug --target aarch64 --target armv7
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ultron-universal-apk
+          path: android/src-tauri/gen/android/app/build/outputs/apk/**/*.apk
